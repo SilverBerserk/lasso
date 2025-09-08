@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ChatGPT Prompt Monitor</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      width: 400px;
+      min-height: 500px;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    .container {
+      background: white;
+      margin: 0;
+      min-height: 500px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .header h1 {
+      font-size: 18px;
+      margin-bottom: 8px;
+    }
+
+    .header p {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .tabs {
+      display: flex;
+      background: #f8f9fa;
+      border-bottom: 1px solid #e9ecef;
+    }
+
+    .tab {
+      flex: 1;
+      padding: 15px;
+      text-align: center;
+      cursor: pointer;
+      border: none;
+      background: none;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      position: relative;
+    }
+
+    .tab.active {
+      background: white;
+      color: #667eea;
+    }
+
+    .tab.active::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: #667eea;
+    }
+
+    .tab:hover {
+      background: #e9ecef;
+    }
+
+    .tab.active:hover {
+      background: white;
+    }
+
+    .content {
+      flex: 1;
+      padding: 20px;
+      overflow-y: auto;
+    }
+
+    .tab-content {
+      display: none;
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 15px;
+      margin-bottom: 20px;
+    }
+
+    .stat-card {
+      background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+      color: white;
+      padding: 15px;
+      border-radius: 8px;
+      text-align: center;
+    }
+
+    .stat-card.total {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+    }
+
+    .stat-number {
+      font-size: 24px;
+      font-weight: bold;
+      margin-bottom: 5px;
+    }
+
+    .stat-label {
+      font-size: 12px;
+      opacity: 0.9;
+    }
+
+    .issue-list {
+      max-height: 300px;
+      overflow-y: auto;
+    }
+
+    .issue-item {
+      background: #f8f9fa;
+      border-radius: 8px;
+      padding: 15px;
+      margin-bottom: 10px;
+      border-left: 4px solid #667eea;
+    }
+
+    .issue-item.dismissed {
+      opacity: 0.6;
+      border-left-color: #6c757d;
+    }
+
+    .issue-emails {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .email-tag {
+      background: #667eea;
+      color: white;
+      padding: 4px 8px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-family: monospace;
+    }
+
+    .email-tag.dismissed {
+      background: #6c757d;
+    }
+
+    .issue-preview {
+      font-size: 12px;
+      color: #666;
+      margin-bottom: 8px;
+      line-height: 1.4;
+    }
+
+    .issue-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: #999;
+    }
+
+    .dismiss-info {
+      font-size: 11px;
+      color: #28a745;
+      font-weight: 500;
+    }
+
+    .no-issues {
+      text-align: center;
+      padding: 40px 20px;
+      color: #666;
+    }
+
+    .no-issues-icon {
+      font-size: 48px;
+      margin-bottom: 15px;
+      opacity: 0.5;
+    }
+
+    .controls {
+      margin-top: 20px;
+      padding-top: 15px;
+      border-top: 1px solid #e9ecef;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 10px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 500;
+      transition: all 0.3s ease;
+      margin-bottom: 10px;
+    }
+
+    .btn-clear {
+      background: #dc3545;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #c82333;
+      transform: translateY(-1px);
+    }
+
+    .btn-export {
+      background: #28a745;
+      color: white;
+    }
+
+    .btn-export:hover {
+      background: #218838;
+      transform: translateY(-1px);
+    }
+
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+
+    .spinner {
+      border: 3px solid #f3f3f3;
+      border-top: 3px solid #667eea;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+
+    .time-remaining {
+      font-size: 10px;
+      color: #ffc107;
+      font-weight: 500;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>🛡️ Prompt Monitor</h1>
+      <p>ChatGPT Email Detection System</p>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="issues">Issues Found</button>
+      <button class="tab" data-tab="history">History</button>
+    </div>
+
+    <div class="content">
+      <div id="loading" class="loading">
+        <div class="spinner"></div>
+        <p>Loading data...</p>
+      </div>
+
+      <div id="issues-content" class="tab-content active">
+        <div class="stats">
+          <div class="stat-card">
+            <div class="stat-number" id="current-issues">0</div>
+            <div class="stat-label">Current Session</div>
+          </div>
+          <div class="stat-card total">
+            <div class="stat-number" id="total-issues">0</div>
+            <div class="stat-label">Total Issues</div>
+          </div>
+        </div>
+
+        <div id="current-issues-list" class="issue-list">
+          <div class="no-issues">
+            <div class="no-issues-icon">✅</div>
+            <p><strong>No issues detected</strong></p>
+            <p>Continue using ChatGPT safely!</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="history-content" class="tab-content">
+        <div id="history-list" class="issue-list">
+          <div class="no-issues">
+            <div class="no-issues-icon">📝</div>
+            <p><strong>No history available</strong></p>
+            <p>Past detections will appear here</p>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button class="btn btn-export" id="export-btn">📊 Export Data</button>
+          <button class="btn btn-clear" id="clear-btn">🗑️ Clear History</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>
